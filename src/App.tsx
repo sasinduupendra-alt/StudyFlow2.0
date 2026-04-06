@@ -3,7 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import ManageData from './components/ManageData';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
-import PlayerBar from './components/PlayerBar';
+import NowPlayingPanel from './components/NowPlayingPanel';
 import SubjectCard from './components/SubjectCard';
 import TopicCard from './components/TopicCard';
 import Analytics from './components/Analytics';
@@ -16,7 +16,7 @@ import WeeklyScheduleView from './components/WeeklyScheduleView';
 import { Subject, StudyLog, WeeklySchedule, AIRecommendation, Topic, Activity, UserProfile, Badge, ExamRecord, Resource } from './types';
 import { INITIAL_SUBJECTS, WEEKLY_BASE_SCHEDULE, SYLLABUS_VERSION, INITIAL_BADGES } from './constants';
 import { AnimatePresence, motion } from 'motion/react';
-import { Sparkles, Clock, TrendingUp, Zap, ChevronRight, Play, Target, CheckCircle2, Trophy, Award, Flame, Coffee, Bell, LogIn, LogOut } from 'lucide-react';
+import { Sparkles, Clock, TrendingUp, Zap, ChevronRight, Play, Target, CircleCheck as CheckCircle2, Trophy, Award, Flame, Coffee, Bell, LogIn, LogOut } from 'lucide-react';
 import { cn } from './lib/utils';
 import Achievements from './components/Achievements';
 import ToastContainer, { Toast } from './components/Toast';
@@ -179,6 +179,7 @@ function AppContent() {
     elapsedSeconds: number;
     totalSeconds: number;
   } | null>(null);
+  const [isNowPlayingVisible, setIsNowPlayingVisible] = useState(false);
 
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -785,6 +786,7 @@ function AppContent() {
       elapsedSeconds: 0,
       totalSeconds: 90 * 60
     });
+    setIsNowPlayingVisible(true);
     addToast(`Starting deep focus session for ${subjects.find(s => s.id === subjectId)?.name}`, 'info');
   };
 
@@ -807,9 +809,12 @@ function AppContent() {
     <div className="flex h-screen bg-black text-white font-sans selection:bg-[#1DB954] selection:text-black overflow-hidden">
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <TopBar 
-          onAutoPlan={() => setActiveTab('home')} 
+      <div className={cn(
+        "flex-1 flex flex-col min-w-0 overflow-hidden relative transition-all duration-300",
+        isNowPlayingVisible && "md:mr-[400px]"
+      )}>
+        <TopBar
+          onAutoPlan={() => setActiveTab('home')}
           onLogSession={() => setIsLoggingSession(true)}
           onStartFocus={() => startFocus(prioritySubject?.id || '')}
           searchQuery={searchQuery}
@@ -819,9 +824,11 @@ function AppContent() {
           user={user}
           onLogin={handleLogin}
           onLogout={handleLogout}
+          isNowPlayingVisible={isNowPlayingVisible}
+          onToggleNowPlaying={() => setIsNowPlayingVisible(!isNowPlayingVisible)}
         />
 
-        <main className="flex-1 overflow-y-auto scrollbar-hide pb-40 md:pb-32">
+        <main className="flex-1 overflow-y-auto scrollbar-hide pb-20 md:pb-8">
           <AnimatePresence mode="wait">
             {activeTab === 'home' && (
               <motion.div 
@@ -1157,26 +1164,33 @@ function AppContent() {
           </AnimatePresence>
         </main>
 
-        <PlayerBar 
-          currentSubject={subjects.find(s => s.id === activeSubjectId)?.name || 'Select a Subject'} 
-          progress={activeSession ? (activeSession.elapsedSeconds / activeSession.totalSeconds) * 100 : 0} 
-          timeElapsed={activeSession ? (() => {
-            const mins = Math.floor(activeSession.elapsedSeconds / 60);
-            const secs = activeSession.elapsedSeconds % 60;
-            return `${mins}:${secs.toString().padStart(2, '0')}`;
-          })() : '0:00'}
-          totalTime={activeSession ? (() => {
-            const mins = Math.floor(activeSession.totalSeconds / 60);
-            const secs = activeSession.totalSeconds % 60;
-            return `${mins}:${secs.toString().padStart(2, '0')}`;
-          })() : '90:00'}
-          onToggleFocus={() => setIsFocusMode(true)}
-          isPlaying={activeSession && !isPaused}
-          onTogglePlay={() => setIsPaused(!isPaused)}
-        />
         {/* Mobile Bottom Nav Spacer */}
         <div className="h-[72px] md:hidden shrink-0" />
       </div>
+
+      <AnimatePresence>
+        {isNowPlayingVisible && (
+          <NowPlayingPanel
+            currentSubject={subjects.find(s => s.id === activeSubjectId) || null}
+            progress={activeSession ? (activeSession.elapsedSeconds / activeSession.totalSeconds) * 100 : 0}
+            timeElapsed={activeSession ? (() => {
+              const mins = Math.floor(activeSession.elapsedSeconds / 60);
+              const secs = activeSession.elapsedSeconds % 60;
+              return `${mins}:${secs.toString().padStart(2, '0')}`;
+            })() : '0:00'}
+            totalTime={activeSession ? (() => {
+              const mins = Math.floor(activeSession.totalSeconds / 60);
+              const secs = activeSession.totalSeconds % 60;
+              return `${mins}:${secs.toString().padStart(2, '0')}`;
+            })() : '90:00'}
+            onToggleFocus={() => setIsFocusMode(true)}
+            isPlaying={!!(activeSession && !isPaused)}
+            onTogglePlay={() => setIsPaused(!isPaused)}
+            isVisible={isNowPlayingVisible}
+            onClose={() => setIsNowPlayingVisible(false)}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {isFocusMode && (

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Bell, User, Zap, PlusCircle, X, Star, Flame, LogOut, LogIn } from 'lucide-react';
+import { Search, Bell, User, Zap, CirclePlus as PlusCircle, X, Star, Flame, LogOut, LogIn, Music } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { User as FirebaseUser } from 'firebase/auth';
 
@@ -14,9 +14,11 @@ interface TopBarProps {
   user: FirebaseUser | null;
   onLogin: () => void;
   onLogout: () => void;
+  isNowPlayingVisible?: boolean;
+  onToggleNowPlaying?: () => void;
 }
 
-export default function TopBar({ onAutoPlan, onLogSession, onStartFocus, searchQuery, onSearchChange, points, streak, user, onLogin, onLogout }: TopBarProps) {
+export default function TopBar({ onAutoPlan, onLogSession, onStartFocus, searchQuery, onSearchChange, points, streak, user, onLogin, onLogout, isNowPlayingVisible = false, onToggleNowPlaying }: TopBarProps) {
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
@@ -83,6 +85,21 @@ export default function TopBar({ onAutoPlan, onLogSession, onStartFocus, searchQ
 
       {!isSearchVisible && (
         <div className="flex items-center gap-1.5 md:gap-4 ml-2">
+          {onToggleNowPlaying && (
+            <motion.button
+              whileHover={{ scale: 1.05, backgroundColor: 'rgba(255, 255, 255, 0.15)' }}
+              whileTap={{ scale: 0.95 }}
+              onClick={onToggleNowPlaying}
+              className={`flex items-center justify-center w-8 h-8 md:w-auto md:px-4 md:py-2 rounded-full text-sm font-bold transition-all ${
+                isNowPlayingVisible ? 'bg-[#1DB954] text-black' : 'bg-white/10'
+              }`}
+              title="Now Playing"
+            >
+              <Music className="w-4 h-4" />
+              <span className="hidden lg:inline ml-2">Now Playing</span>
+            </motion.button>
+          )}
+
           <motion.button
             whileHover={{ scale: 1.05, backgroundColor: 'rgba(255, 255, 255, 0.15)' }}
             whileTap={{ scale: 0.95 }}
